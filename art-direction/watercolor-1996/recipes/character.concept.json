@@ -1,0 +1,10 @@
+{
+  "key": "character.concept",
+  "version": 1,
+  "assetCategory": "character",
+  "styleProfile": { "key": "watercolor-1996", "version": 1 },
+  "candidateCount": 3,
+  "subjectDefaults": ["Character design"],
+  "productionConstraints": ["Composition"],
+  "finalRequest": "Opening"
+}

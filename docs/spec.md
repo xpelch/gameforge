@@ -12,7 +12,7 @@ The platform must support further projects, art directions, generation providers
 
 ## Art direction
 
-The authoritative direction lives in `art-direction/watercolor-1996/` (`style.md` and `references/`). Preserve:
+The direction lives in `art-direction/watercolor-1996/`: `style.md` is the authority, and `references/` holds two kinds of conditioning image. The historical bootstrap reference is third-party, stays local and gitignored, and conditions generation 0 only; approved original anchors are the production references from then on. Preserve:
 
 - traditional transparent watercolor washes;
 - organic pigment distribution and granulation;
@@ -95,7 +95,7 @@ One complete character asset workflow, end to end, before any advanced animation
 
 1. Create a project.
 2. Register the watercolor style profile.
-3. Import the reference images.
+3. Register the reference images: the local historical bootstrap reference, the generated candidates, and the approved original anchors once any exists.
 4. Define an original character.
 5. Generate three candidate illustrations through a real configured provider.
 6. Persist generation metadata and original images.

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "images": [
+    {
+      "file": "historical/gen0-historical-01.webp",
+      "kind": "historical",
+      "generation": 0,
+      "sha256": "72a5b01099ff173b97c6204c242f086ab00bf482e918d318f2e1ffda27456cd9"
+    },
+    {
+      "file": "gen0-swordsman-01.webp",
+      "kind": "candidate",
+      "generation": 1,
+      "sha256": "80a1e538545275566de726ff9b1171361f59b7f99d86999ce9e4b54bbcadbee9"
+    }
+  ]
+}

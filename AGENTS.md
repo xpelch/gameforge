@@ -8,11 +8,11 @@ This file is the canonical instruction set for every coding agent (Codex, Claude
 
 - [`docs/spec.md`](docs/spec.md): the product and engineering specification (domain, pipeline, image processing, evaluation, studio, animation, first milestone). Read it in full before designing or implementing anything.
 - [`docs/plan.md`](docs/plan.md): the phased checklist and the current phase. Work only on the current phase.
-- [`art-direction/watercolor-1996/`](art-direction/watercolor-1996/): the authoritative art direction (`style.md`, `references/`). Read it before touching prompts, recipes or evaluation.
+- [`art-direction/watercolor-1996/`](art-direction/watercolor-1996/): the art direction. `style.md` is its authority; `references/README.md` separates the historical bootstrap reference (third-party, local only, generation 0) from the approved original anchors (production). Read it before touching prompts, recipes or evaluation.
 
 ## Current state
 
-Repository skeleton only: no code yet. The next step is Phase 1 of `docs/plan.md`: architecture document, domain model specification, technical uncertainties, test strategy, then the first milestone.
+Phase 1 is done: `GameForge.Core` (domain) and `GameForge.Infrastructure` (art-direction loading, EF Core on PostgreSQL) build and test with `dotnet test GameForge.slnx` (Docker needed for the persistence suite). `Api`, `Workers` and `Studio` are still empty folders. Read [`docs/architecture.md`](docs/architecture.md), [`docs/domain-model.md`](docs/domain-model.md) and [`docs/technical-uncertainties.md`](docs/technical-uncertainties.md) before Phase 2; the last one lists what blocks it.
 
 ## Stack
 
@@ -28,7 +28,7 @@ Shape: a modular monolith with independently executable AI workers. Add a projec
 - **Provenance.** Original generated images are immutable; processing is non-destructive and every derivative records its source, recipe, resolved prompt, provider, model version, parameters, processing history, evaluation and approval.
 - **Human approval** gates every production export. AI evaluation scores are advisory.
 - **White paper is art.** Background removal uses segmentation; untouched white regions inside a figure stay opaque.
-- **Original IP only.** No existing franchise characters, symbols or distinctive designs, in prompts, references or outputs.
+- **Original IP only.** No existing franchise characters, symbols or distinctive designs, in prompts, tracked references or outputs. The one third-party image is the historical bootstrap reference: it stays local and gitignored, and conditions generation 0 only.
 - **Tests after each phase**, run and passing before the phase is marked done in `docs/plan.md`. Blockers, assumptions and decisions go in `docs/decisions/` (one file per decision).
 - **Parallel agents** work on separate branches or worktrees, never on the same files at once. The default split (who builds, who reviews) is in `docs/plan.md`.
 
@@ -36,10 +36,10 @@ Shape: a modular monolith with independently executable AI workers. Add a projec
 
 | Path | Holds |
 | --- | --- |
-| `src/` | .NET solution (`Api`, `Core`, `Infrastructure`, `Workers`) and the React studio |
+| `src/` | .NET projects `GameForge.Core` and `GameForge.Infrastructure` (solution `GameForge.slnx` at the root); `Api`, `Workers` and the React `Studio` come with the phase that needs them |
 | `workers/image-processing/` | Python segmentation, alpha cleanup, normalization, atlas tools |
 | `art-direction/<style>/` | style spec, palette, evaluation criteria, references, generation recipes |
 | `workflows/` | workflow definitions per asset family, plus validation |
 | `assets/` | `source/` (inputs, tracked), `generated/` and `exported/` (local cache, ignored; object storage is the store), `approved/` |
 | `integrations/unity/` | Unity import package and test scene |
-| `tests/` | cross-cutting and end-to-end tests |
+| `tests/` | one test project per source project (`GameForge.<Project>.Tests`), see `docs/test-strategy.md` |

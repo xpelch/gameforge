@@ -1,13 +1,17 @@
 # Implementation plan
 
-Current phase: **Phase 1 · Foundation**. A phase is done when its boxes are checked and its tests pass.
+Current phase: **Phase 2 · Image generation**. A phase is done when its boxes are checked and its tests pass.
 
 ## Phase 1 · Foundation
 
 - [x] Create repository and shared agent instructions
-- [x] Import original prompt and reference images into `art-direction/watercolor-1996/`
-- [ ] Architecture document, domain model specification, technical uncertainties, test strategy (`docs/`)
-- [ ] Implement style profiles and asset definitions
+- [x] Import the original prompt into `art-direction/watercolor-1996/`, keep the historical bootstrap reference local (gitignored) and track the first generated candidate
+- [x] Architecture document, domain model specification, technical uncertainties, test strategy (`docs/`), decisions in `docs/decisions/`
+- [x] Machine-readable style profile (`style-profile.json`, hash of the original prompt), reference manifest, first recipe `character.concept`
+- [x] .NET solution, domain (`Project`, `StyleProfile`, `StyleProfileVersion`, `ReferenceImage`, `AssetDefinition`, `GenerationRecipe`), PostgreSQL persistence with EF Core, Docker Compose
+- [x] Domain and persistence tests passing (`dotnet test GameForge.slnx`)
+
+Phase 1 is done. Open blockers carried into Phase 2 (no approved original, palette hex values, the highlight decision, the provider choice) are in [`technical-uncertainties.md`](technical-uncertainties.md).
 
 ## Phase 2 · Image generation
 
