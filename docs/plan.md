@@ -5,7 +5,7 @@ Current phase: **Phase 1 · Foundation**. A phase is done when its boxes are che
 ## Phase 1 · Foundation
 
 - [x] Create repository and shared agent instructions
-- [ ] Import original prompt and reference images into `art-direction/watercolor-1996/`
+- [x] Import original prompt and reference images into `art-direction/watercolor-1996/`
 - [ ] Architecture document, domain model specification, technical uncertainties, test strategy (`docs/`)
 - [ ] Implement style profiles and asset definitions
 
