@@ -1,4 +1,13 @@
 {
-  "version": 0,
-  "colors": []
+  "version": 1,
+  "dominantPerAsset": "two or three, plus neutral tones",
+  "colors": [
+    { "name": "vermilion", "hex": null },
+    { "name": "ochre", "hex": null },
+    { "name": "dusty teal", "hex": null },
+    { "name": "ocean blue", "hex": null },
+    { "name": "moss green", "hex": null },
+    { "name": "muted lavender", "hex": null }
+  ],
+  "hexSource": "pending: sampled from approved generation 1 assets, not chosen by hand"
 }

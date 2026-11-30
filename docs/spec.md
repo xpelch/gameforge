@@ -71,7 +71,7 @@ Background removal never treats white pixels as transparent: untouched white reg
 
 ## Artistic evaluation
 
-Configurable multimodal evaluation against approved references, on: watercolor authenticity, pigment distribution, negative-space highlights, ink linework, shape language, silhouette readability, palette consistency, artistic simplicity, character identity, originality. Criteria live in `art-direction/<style>/evaluation.json`.
+Configurable multimodal evaluation against approved references, on weighted criteria (watercolor authenticity, negative-space highlights, ink linework, silhouette and shape language, palette consistency, retro aesthetic, originality). Criteria and their uncalibrated weights live in `art-direction/<style>/evaluation.json`.
 
 Output: structured scores, observations, confidence indicators and actionable corrective instructions. Evaluation is advisory; an AI score alone never approves an asset.
 

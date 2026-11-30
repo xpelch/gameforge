@@ -31,3 +31,6 @@ integrations/unity/**/[Uu]serSettings/
 !.env.example
 .idea/
 .DS_Store
+
+# Third-party style references stay local
+art-direction/*/references/historical/
