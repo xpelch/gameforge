@@ -5,13 +5,13 @@ namespace GameForge.Core.Common;
 
 public sealed record Sha256Hash
 {
-    private const int HexLength = 64;
+    public const int HexLength = 64;
 
     public Sha256Hash(string value)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value);
 
-        if (value.Length != HexLength || !value.All(char.IsAsciiHexDigitLower))
+        if (!IsDigest(value))
         {
             throw new ArgumentException(
                 $"'{value}' is not a SHA-256 digest: {HexLength} lowercase hexadecimal characters.",
@@ -22,6 +22,11 @@ public sealed record Sha256Hash
     }
 
     public string Value { get; }
+
+    public static bool IsDigest(string? value) =>
+        value is not null
+        && value.Length == HexLength
+        && value.All(char.IsAsciiHexDigitLower);
 
     public static Sha256Hash Of(ReadOnlySpan<byte> content) =>
         new(Convert.ToHexStringLower(SHA256.HashData(content)));

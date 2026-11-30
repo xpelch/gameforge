@@ -60,6 +60,11 @@ public sealed class StyleProfileVersion
 
     public DateTimeOffset CreatedAt { get; private set; }
 
+    public bool Holds(StyleProfileContent content) =>
+        string.Equals(OriginalPrompt, content.OriginalPrompt, StringComparison.Ordinal)
+        && Sections.SequenceEqual(content.PermanentSections)
+        && Palette.SequenceEqual(content.Palette);
+
     public bool IsInPalette(string colorName) =>
         Palette.Any(color => string.Equals(color.Name, colorName, StringComparison.OrdinalIgnoreCase));
 }

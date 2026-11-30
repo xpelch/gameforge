@@ -17,8 +17,8 @@ public enum ReferenceKind
 
 public sealed class ReferenceImage
 {
-    private const int BootstrapGeneration = 0;
-    private const int FirstProductionGeneration = 1;
+    public const int BootstrapGeneration = 0;
+    public const int FirstProductionGeneration = 1;
 
     private ReferenceImage(
         ReferenceImageId id,
@@ -93,15 +93,22 @@ public sealed class ReferenceImage
         ApprovedOn = approvedOn;
     }
 
+    public static bool IsLibraryPath(string? relativePath) =>
+        !string.IsNullOrWhiteSpace(relativePath)
+        && !Path.IsPathRooted(relativePath)
+        && !relativePath.Contains('\\', StringComparison.Ordinal)
+        && !relativePath.Split('/').Any(segment => segment is "" or "." or "..");
+
+    public static bool BelongsToGeneration(ReferenceKind kind, int libraryGeneration) =>
+        kind == ReferenceKind.HistoricalBootstrap
+            ? libraryGeneration == BootstrapGeneration
+            : libraryGeneration >= FirstProductionGeneration;
+
     private static string ValidatedPath(string relativePath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
 
-        var segments = relativePath.Split('/');
-
-        if (Path.IsPathRooted(relativePath)
-            || relativePath.Contains('\\', StringComparison.Ordinal)
-            || segments.Any(segment => segment is "" or "." or ".."))
+        if (!IsLibraryPath(relativePath))
         {
             throw new ArgumentException(
                 $"'{relativePath}' must be a relative path with '/' separators, inside the reference library.",
@@ -113,7 +120,7 @@ public sealed class ReferenceImage
 
     private static int ValidatedProductionGeneration(int libraryGeneration)
     {
-        if (libraryGeneration < FirstProductionGeneration)
+        if (!BelongsToGeneration(ReferenceKind.Candidate, libraryGeneration))
         {
             throw new ArgumentOutOfRangeException(
                 nameof(libraryGeneration),

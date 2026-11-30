@@ -21,6 +21,16 @@ public sealed class GameForgeDbContext(DbContextOptions<GameForgeDbContext> opti
 
     public DbSet<GenerationRecipe> GenerationRecipes => Set<GenerationRecipe>();
 
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<ProjectId>().HaveConversion<TypedIdConverter<ProjectId>>();
+        configurationBuilder.Properties<StyleProfileId>().HaveConversion<TypedIdConverter<StyleProfileId>>();
+        configurationBuilder.Properties<StyleProfileVersionId>().HaveConversion<TypedIdConverter<StyleProfileVersionId>>();
+        configurationBuilder.Properties<ReferenceImageId>().HaveConversion<TypedIdConverter<ReferenceImageId>>();
+        configurationBuilder.Properties<AssetDefinitionId>().HaveConversion<TypedIdConverter<AssetDefinitionId>>();
+        configurationBuilder.Properties<GenerationRecipeId>().HaveConversion<TypedIdConverter<GenerationRecipeId>>();
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(GameForgeDbContext).Assembly);

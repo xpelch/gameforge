@@ -25,6 +25,7 @@ public sealed class GenerationRecipeTests
             "Art direction: Soft watercolor on paper.\n\n"
             + "Linework: Thin ink outlines.\n\n"
             + "Asset category: character\n\n"
+            + "Character design: Full body.\n\n"
             + "Subject: A wandering swordsman\nDominant colors: Ochre, Rust\nPersonality: Calm\n\n"
             + "Composition: Single character, plain background.\n\n"
             + "Reference images: 1 attached.\n\n"
@@ -114,6 +115,32 @@ public sealed class GenerationRecipeTests
         var composition = recipe.Compose(profile, asset, [foreign]);
 
         AssertRejected(CompositionErrorKind.NoConditioningReferences, composition);
+    }
+
+    [Fact]
+    public void Define_ZeroVersion_Throws()
+    {
+        var definition = DomainFixtures.CharacterConcept() with { Version = 0 };
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => GenerationRecipe.Define(definition));
+    }
+
+    [Fact]
+    public void Define_ZeroStyleProfileVersion_Throws()
+    {
+        var definition = DomainFixtures.CharacterConcept(styleProfileVersion: 0);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => GenerationRecipe.Define(definition));
+    }
+
+    [Fact]
+    public void Define_PaddedFinalRequest_StoresItTrimmed()
+    {
+        var definition = DomainFixtures.CharacterConcept() with { FinalRequest = "  Create an original illustration.  " };
+
+        var recipe = GenerationRecipe.Define(definition);
+
+        Assert.Equal("Create an original illustration.", recipe.FinalRequest);
     }
 
     [Fact]

@@ -6,7 +6,7 @@ Open items at the end of Phase 1. Each names who or what resolves it.
 
 | Item | Blocks | Resolved by |
 |---|---|---|
-| No approved original reference exists. Generation 1 conditions on the third-party historical reference only. | Production use of the library; palette sampling | Xavier approving a generated candidate (`kind: "approved"` with `approvedOn` in the manifest) |
+| No approved original reference exists. Every request conditions on the third-party historical reference only. | Production use of the library; palette sampling | Xavier approving a generated candidate (`kind: "approved"` with `approvedOn` in the manifest) |
 | Palette hex values are null for all six colors. | Any numeric palette check, evaluation of palette consistency | Sampling from approved generation 1 assets, never chosen by hand |
 | Soft versus angular highlights (`style.md`, Open decision). | Mass production, evaluation calibration | Xavier; until then recipes and evaluation follow the historical reference |
 | No image provider is chosen. | Phase 2 | Phase 2 provider evaluation: multimodal conditioning support, candidate count per call, cost |

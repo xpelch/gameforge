@@ -30,6 +30,8 @@ public sealed class StyleProfile
 
     public IReadOnlyList<StyleProfileVersion> Versions => _versions;
 
+    public int NextVersionNumber => _versions.Count + 1;
+
     public static StyleProfile Create(ProjectId projectId, Slug key, string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -42,7 +44,7 @@ public sealed class StyleProfile
         StyleProfileContent content,
         DateTimeOffset createdAt)
     {
-        var expected = _versions.Count + 1;
+        var expected = NextVersionNumber;
 
         if (number != expected)
         {

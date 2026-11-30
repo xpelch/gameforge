@@ -4,7 +4,7 @@ namespace GameForge.Core.Common;
 
 public sealed partial record Slug
 {
-    private const int MaxLength = 64;
+    public const int MaxLength = 64;
 
     public Slug(string value)
     {
