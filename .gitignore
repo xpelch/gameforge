@@ -1,0 +1,33 @@
+# Generated assets live in object storage; local copies are a cache
+assets/generated/*
+assets/exported/*
+!assets/generated/.gitkeep
+!assets/exported/.gitkeep
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Node
+node_modules/
+dist/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Unity
+integrations/unity/**/[Ll]ibrary/
+integrations/unity/**/[Tt]emp/
+integrations/unity/**/[Ll]ogs/
+integrations/unity/**/[Uu]serSettings/
+
+# Local config and secrets
+.env
+.env.*
+!.env.example
+.idea/
+.DS_Store

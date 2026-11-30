@@ -1,0 +1,16 @@
+{
+  "version": 0,
+  "advisory": true,
+  "criteria": [
+    "watercolor_authenticity",
+    "pigment_distribution",
+    "negative_space_highlights",
+    "ink_linework",
+    "shape_language",
+    "silhouette_readability",
+    "palette_consistency",
+    "artistic_simplicity",
+    "character_identity",
+    "originality"
+  ]
+}
