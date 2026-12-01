@@ -7,7 +7,7 @@
 | `tests/GameForge.Core.Tests` | Domain invariants and prompt composition: versioning, palette, reference kinds and conditioning selection, asset subject rules, every `CompositionErrorKind`, prompt block order | nothing |
 | `tests/GameForge.Infrastructure.Tests` | Loading the real `art-direction/watercolor-1996` files, validation failures on copied-and-altered directories, the gitignore policy for third-party references, the importer, EF mapping round-trips, unique constraints, migrations matching the model | Docker, for PostgreSQL via Testcontainers; git on `PATH` |
 
-Run everything with `dotnet test GameForge.slnx`.
+Run everything with `dotnet test GameForge.slnx`. CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs the same build and tests on every push to `main` and every pull request, on a runner that has Docker.
 
 ## Principles
 

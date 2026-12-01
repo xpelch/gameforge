@@ -98,7 +98,7 @@ Conditioning on third-party artwork is a bootstrap, not the production state. Th
 | 2 | 30 to 60 diverse, stylistically consistent original assets |
 | 3 | A custom reference library, optionally a trained LoRA |
 
-An asset generated from the references of generation N joins generation N + 1 once approved: `gen0-swordsman-01` was generated from generation 0 and is a candidate for generation 1. The approved anchors of each generation stay fixed. Conditioning only on the latest generated assets drifts the style a little each round.
+An asset generated from the references of generation N joins generation N + 1 once approved: `gen1-swordsman-01` was generated from generation 0 and is a candidate for generation 1, so files are named after the generation they join. The approved anchors of each generation stay fixed. Conditioning only on the latest generated assets drifts the style a little each round.
 
 The conditioning set of a request:
 

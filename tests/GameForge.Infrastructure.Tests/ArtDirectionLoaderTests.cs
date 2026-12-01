@@ -7,7 +7,7 @@ namespace GameForge.Infrastructure.Tests;
 public sealed class ArtDirectionLoaderTests
 {
     private const string ManifestPath = "references/manifest.json";
-    private const string CandidateFile = "gen0-swordsman-01.webp";
+    private const string CandidateFile = "gen1-swordsman-01.webp";
     private const string StyleProfileFile = "style-profile.json";
     private const string PaletteFile = "palette.json";
     private const string RecipeFile = "recipes/character.concept.json";
@@ -130,7 +130,7 @@ public sealed class ArtDirectionLoaderTests
     [InlineData(ManifestPath, "\"kind\": \"candidate\"", "\"kind\": \"draft\"", "every image needs file")]
     [InlineData(ManifestPath, "80a1e538", "80A1E538", "lowercase hex characters")]
     [InlineData(ManifestPath, "\"historical/gen0-historical-01.webp\"", "\"historical\\\\gen0-historical-01.webp\"", "must be a relative path")]
-    [InlineData(ManifestPath, "\"gen0-swordsman-01.webp\"", "\"../gen0-swordsman-01.webp\"", "must be a relative path")]
+    [InlineData(ManifestPath, "\"gen1-swordsman-01.webp\"", "\"../gen1-swordsman-01.webp\"", "must be a relative path")]
     [InlineData(ManifestPath, "\"generation\": 1", "\"generation\": 0", "at generation 0;")]
     [InlineData(ManifestPath, "\"generation\": 0", "\"generation\": 1", "at generation 1;")]
     [InlineData(RecipeFile, "[\"Composition\"]", "[\"Layout\"]", "no prompt section named 'Layout'")]

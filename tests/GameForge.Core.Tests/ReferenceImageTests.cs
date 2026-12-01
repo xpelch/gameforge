@@ -33,7 +33,7 @@ public sealed class ReferenceImageTests
     public void Candidate_GenerationZero_Throws()
     {
         Assert.Throws<ArgumentOutOfRangeException>(
-            () => ReferenceImage.Candidate(ProfileId, "gen0-swordsman-01.webp", DomainFixtures.SomeHash, libraryGeneration: 0));
+            () => ReferenceImage.Candidate(ProfileId, "gen1-swordsman-01.webp", DomainFixtures.SomeHash, libraryGeneration: 0));
     }
 
     [Fact]

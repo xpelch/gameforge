@@ -19,10 +19,6 @@ Open items at the end of Phase 1. Each names who or what resolves it.
 - One reference library per style profile; references are not shared across profiles.
 - The repository files are the source of truth for style, palette, references and recipes; the database is a projection, re-imported idempotently.
 
-## Known inconsistencies
-
-- `references/gen0-swordsman-01.webp` is named `gen0` but is a generation 1 candidate (generated *from* generation 0). The manifest records generation 1. Renaming it changes its path and is left for Xavier to decide, since external notes may link to it.
-
 ## Technical uncertainties
 
 - **Provider conditioning.** Whether the chosen provider accepts several reference images per request, and how it weighs them, decides whether `ResolvedPrompt.ReferenceImageIds` is enough or needs per-reference weights.
