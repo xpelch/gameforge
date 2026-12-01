@@ -5,6 +5,7 @@ using GameForge.Core.Recipes;
 using GameForge.Core.References;
 using GameForge.Core.Styles;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace GameForge.Infrastructure.Tests;
 
@@ -97,6 +98,147 @@ public sealed class PersistenceTests(PostgresFixture postgres)
         await Assert.ThrowsAsync<DbUpdateException>(save);
     }
 
+    [Fact]
+    public async Task StyleProfiles_SameKeyInProjectTwice_RejectsSecondInsert()
+    {
+        var connectionString = await postgres.CreateMigratedDatabaseAsync();
+        var graph = await SaveGraphAsync(connectionString);
+        await using var context = PostgresFixture.CreateContext(connectionString);
+        context.StyleProfiles.Add(StyleProfile.Create(graph.Profile.ProjectId, graph.Profile.Key, "Duplicate"));
+
+        var save = () => context.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<DbUpdateException>(save);
+    }
+
+    [Fact]
+    public async Task StyleProfileVersions_SameNumberTwice_RejectsSecondInsert()
+    {
+        var connectionString = await postgres.CreateMigratedDatabaseAsync();
+        var graph = await SaveGraphAsync(connectionString);
+        await using var context = PostgresFixture.CreateContext(connectionString);
+        var profile = await context.StyleProfiles
+            .IgnoreAutoIncludes()
+            .SingleAsync(stored => stored.Id == graph.Profile.Id);
+        context.Add(profile.PublishVersion(1, Content(), CreatedAt));
+
+        var save = () => context.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<DbUpdateException>(save);
+    }
+
+    [Fact]
+    public async Task ReferenceImages_SamePathInProfileTwice_RejectsSecondInsert()
+    {
+        var connectionString = await postgres.CreateMigratedDatabaseAsync();
+        var graph = await SaveGraphAsync(connectionString);
+        await using var context = PostgresFixture.CreateContext(connectionString);
+        context.ReferenceImages.Add(
+            ReferenceImage.Candidate(graph.Profile.Id, graph.Reference.RelativePath, ImageHash, 1));
+
+        var save = () => context.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<DbUpdateException>(save);
+    }
+
+    [Fact]
+    public async Task AssetDefinitions_SameKeyInProjectTwice_RejectsSecondInsert()
+    {
+        var connectionString = await postgres.CreateMigratedDatabaseAsync();
+        var graph = await SaveGraphAsync(connectionString);
+        await using var context = PostgresFixture.CreateContext(connectionString);
+        context.AssetDefinitions.Add(Swordsman(graph.Profile));
+
+        var save = () => context.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<DbUpdateException>(save);
+    }
+
+    [Fact]
+    public async Task GenerationRecipes_SameKeyAndVersionTwice_RejectsSecondInsert()
+    {
+        var connectionString = await postgres.CreateMigratedDatabaseAsync();
+        await SaveGraphAsync(connectionString);
+        await using var context = PostgresFixture.CreateContext(connectionString);
+        context.GenerationRecipes.Add(GenerationRecipe.Define(ConceptRecipe()));
+
+        var save = () => context.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<DbUpdateException>(save);
+    }
+
+    [Fact]
+    public async Task StyleProfile_Deleted_RemovesItsVersionsAndReferences()
+    {
+        var connectionString = await postgres.CreateMigratedDatabaseAsync();
+        var graph = await SaveGraphAsync(connectionString);
+        await using var context = PostgresFixture.CreateContext(connectionString);
+        await context.AssetDefinitions.ExecuteDeleteAsync();
+
+        await context.StyleProfiles.Where(stored => stored.Id == graph.Profile.Id).ExecuteDeleteAsync();
+
+        Assert.Equal(0, await context.StyleProfileVersions.CountAsync());
+        Assert.Equal(0, await context.ReferenceImages.CountAsync());
+    }
+
+    [Fact]
+    public async Task StyleProfile_DeletedWhileAnAssetUsesIt_RejectsDelete()
+    {
+        var connectionString = await postgres.CreateMigratedDatabaseAsync();
+        var graph = await SaveGraphAsync(connectionString);
+        await using var context = PostgresFixture.CreateContext(connectionString);
+
+        var delete = () => context.StyleProfiles.Where(stored => stored.Id == graph.Profile.Id).ExecuteDeleteAsync();
+
+        await AssertForeignKeyViolationAsync("FK_asset_definitions_style_profiles_StyleProfileId", delete);
+    }
+
+    [Fact]
+    public async Task Project_DeletedWhileAStyleProfileBelongsToIt_RejectsDelete()
+    {
+        var connectionString = await postgres.CreateMigratedDatabaseAsync();
+        await SaveGraphAsync(connectionString);
+        await using var context = PostgresFixture.CreateContext(connectionString);
+        await context.AssetDefinitions.ExecuteDeleteAsync();
+
+        var delete = () => context.Projects.ExecuteDeleteAsync();
+
+        await AssertForeignKeyViolationAsync("FK_style_profiles_projects_ProjectId", delete);
+    }
+
+    [Fact]
+    public async Task Project_DeletedWhileAnAssetBelongsToIt_RejectsDelete()
+    {
+        var connectionString = await postgres.CreateMigratedDatabaseAsync();
+        var styleOwner = Project.Create("Styles", new Slug("styles"), CreatedAt);
+        var assetOwner = Project.Create("Demo", new Slug("demo"), CreatedAt);
+        var profile = StyleProfile.Create(styleOwner.Id, new Slug("watercolor-1996"), "Watercolor 1996");
+        var asset = AssetDefinition.Create(
+            assetOwner.Id,
+            profile.Id,
+            new Slug("swordsman"),
+            "Swordsman",
+            AssetCategory.Character,
+            new AssetSubject("A wandering swordsman", ["Ochre", "Rust"], personality: null, distinctiveFeatures: null));
+        await using var context = PostgresFixture.CreateContext(connectionString);
+        context.AddRange(styleOwner, assetOwner, profile, asset);
+        await context.SaveChangesAsync();
+
+        var delete = () => context.Projects.Where(stored => stored.Id == assetOwner.Id).ExecuteDeleteAsync();
+
+        await AssertForeignKeyViolationAsync("FK_asset_definitions_projects_ProjectId", delete);
+    }
+
+    private static async Task AssertForeignKeyViolationAsync(
+        string constraintName,
+        Func<Task<int>> delete)
+    {
+        var exception = await Assert.ThrowsAsync<PostgresException>(delete);
+
+        Assert.Equal(PostgresErrorCodes.ForeignKeyViolation, exception.SqlState);
+        Assert.Equal(constraintName, exception.ConstraintName);
+    }
+
     private const string Prompt = "Create an original illustration.\n\n**Art direction:** Soft watercolor on paper.";
 
     private static async Task<SavedGraph> SaveGraphAsync(string connectionString)
@@ -106,13 +248,7 @@ public sealed class PersistenceTests(PostgresFixture postgres)
         profile.PublishVersion(1, Content(), CreatedAt);
         var reference = ReferenceImage.Candidate(profile.Id, "gen1-swordsman-01.webp", ImageHash, 1);
         reference.Approve(new DateOnly(2026, 11, 30));
-        var asset = AssetDefinition.Create(
-            project.Id,
-            profile.Id,
-            new Slug("swordsman"),
-            "Swordsman",
-            AssetCategory.Character,
-            new AssetSubject("A wandering swordsman", ["Ochre", "Rust"], personality: "Calm", distinctiveFeatures: null));
+        var asset = Swordsman(profile);
         var recipe = GenerationRecipe.Define(ConceptRecipe());
 
         await using var context = PostgresFixture.CreateContext(connectionString);
@@ -121,6 +257,15 @@ public sealed class PersistenceTests(PostgresFixture postgres)
 
         return new SavedGraph(profile, reference, asset, recipe);
     }
+
+    private static AssetDefinition Swordsman(StyleProfile profile) =>
+        AssetDefinition.Create(
+            profile.ProjectId,
+            profile.Id,
+            new Slug("swordsman"),
+            "Swordsman",
+            AssetCategory.Character,
+            new AssetSubject("A wandering swordsman", ["Ochre", "Rust"], personality: "Calm", distinctiveFeatures: null));
 
     private static StyleProfileContent Content() =>
         new(

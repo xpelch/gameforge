@@ -11,9 +11,7 @@ namespace GameForge.Infrastructure.Persistence;
 
 internal static class ColumnLimits
 {
-    public const int Slug = 64;
     public const int Name = 200;
-    public const int Sha256 = 64;
     public const int RelativePath = 400;
     public const int EnumName = 40;
 }
@@ -23,12 +21,12 @@ internal static class ValueObjectMapping
     public static PropertyBuilder<Slug> AsSlug(this PropertyBuilder<Slug> property) =>
         property
             .HasConversion(slug => slug.Value, value => new Slug(value))
-            .HasMaxLength(ColumnLimits.Slug);
+            .HasMaxLength(Slug.MaxLength);
 
     public static PropertyBuilder<Sha256Hash> AsSha256(this PropertyBuilder<Sha256Hash> property) =>
         property
             .HasConversion(hash => hash.Value, value => new Sha256Hash(value))
-            .HasMaxLength(ColumnLimits.Sha256)
+            .HasMaxLength(Sha256Hash.HexLength)
             .IsFixedLength();
 
     public static PropertyBuilder<TEnum> AsName<TEnum>(this PropertyBuilder<TEnum> property)
@@ -44,7 +42,7 @@ internal sealed class ProjectConfiguration : IEntityTypeConfiguration<Project>
     {
         builder.ToTable("projects");
         builder.HasKey(project => project.Id);
-        builder.Property(project => project.Id).HasConversion(id => id.Value, value => new ProjectId(value));
+        builder.Property(project => project.Id).ValueGeneratedNever();
         builder.Property(project => project.Name).HasMaxLength(ColumnLimits.Name);
         builder.Property(project => project.Slug).AsSlug();
         builder.HasIndex(project => project.Slug).IsUnique();
@@ -57,8 +55,7 @@ internal sealed class StyleProfileConfiguration : IEntityTypeConfiguration<Style
     {
         builder.ToTable("style_profiles");
         builder.HasKey(profile => profile.Id);
-        builder.Property(profile => profile.Id).HasConversion(id => id.Value, value => new StyleProfileId(value));
-        builder.Property(profile => profile.ProjectId).HasConversion(id => id.Value, value => new ProjectId(value));
+        builder.Property(profile => profile.Id).ValueGeneratedNever();
         builder.Property(profile => profile.Key).AsSlug();
         builder.Property(profile => profile.Name).HasMaxLength(ColumnLimits.Name);
         builder.HasIndex(profile => new { profile.ProjectId, profile.Key }).IsUnique();
@@ -86,11 +83,7 @@ internal sealed class StyleProfileVersionConfiguration : IEntityTypeConfiguratio
     {
         builder.ToTable("style_profile_versions");
         builder.HasKey(version => version.Id);
-        builder.Property(version => version.Id)
-            .HasConversion(id => id.Value, value => new StyleProfileVersionId(value))
-            .ValueGeneratedNever();
-        builder.Property(version => version.StyleProfileId)
-            .HasConversion(id => id.Value, value => new StyleProfileId(value));
+        builder.Property(version => version.Id).ValueGeneratedNever();
         builder.Property(version => version.SourceSha256).AsSha256();
         builder.Property(version => version.Sections).StoredAsJson();
         builder.Property(version => version.Palette).StoredAsJson();
@@ -104,9 +97,7 @@ internal sealed class ReferenceImageConfiguration : IEntityTypeConfiguration<Ref
     {
         builder.ToTable("reference_images");
         builder.HasKey(image => image.Id);
-        builder.Property(image => image.Id).HasConversion(id => id.Value, value => new ReferenceImageId(value));
-        builder.Property(image => image.StyleProfileId)
-            .HasConversion(id => id.Value, value => new StyleProfileId(value));
+        builder.Property(image => image.Id).ValueGeneratedNever();
         builder.Property(image => image.RelativePath).HasMaxLength(ColumnLimits.RelativePath);
         builder.Property(image => image.Sha256).AsSha256();
         builder.Property(image => image.Kind).AsName();
@@ -126,10 +117,7 @@ internal sealed class AssetDefinitionConfiguration : IEntityTypeConfiguration<As
     {
         builder.ToTable("asset_definitions");
         builder.HasKey(asset => asset.Id);
-        builder.Property(asset => asset.Id).HasConversion(id => id.Value, value => new AssetDefinitionId(value));
-        builder.Property(asset => asset.ProjectId).HasConversion(id => id.Value, value => new ProjectId(value));
-        builder.Property(asset => asset.StyleProfileId)
-            .HasConversion(id => id.Value, value => new StyleProfileId(value));
+        builder.Property(asset => asset.Id).ValueGeneratedNever();
         builder.Property(asset => asset.Key).AsSlug();
         builder.Property(asset => asset.Name).HasMaxLength(ColumnLimits.Name);
         builder.Property(asset => asset.Category).AsName();
@@ -154,7 +142,7 @@ internal sealed class GenerationRecipeConfiguration : IEntityTypeConfiguration<G
     {
         builder.ToTable("generation_recipes");
         builder.HasKey(recipe => recipe.Id);
-        builder.Property(recipe => recipe.Id).HasConversion(id => id.Value, value => new GenerationRecipeId(value));
+        builder.Property(recipe => recipe.Id).ValueGeneratedNever();
         builder.Property(recipe => recipe.Key).AsSlug();
         builder.Property(recipe => recipe.AssetCategory).AsName();
         builder.Property(recipe => recipe.StyleProfileKey).AsSlug();

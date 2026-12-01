@@ -8,6 +8,14 @@ public readonly record struct StyleProfileId(Guid Value)
     public static StyleProfileId New() => new(Guid.CreateVersion7());
 }
 
+public enum VersionPublication
+{
+    Published,
+    AlreadyStored,
+    ContentConflict,
+    OutOfSequence,
+}
+
 public sealed class StyleProfile
 {
     private readonly List<StyleProfileVersion> _versions = [];
@@ -30,6 +38,8 @@ public sealed class StyleProfile
 
     public IReadOnlyList<StyleProfileVersion> Versions => _versions;
 
+    public int NextVersionNumber => _versions.Count + 1;
+
     public static StyleProfile Create(ProjectId projectId, Slug key, string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -42,19 +52,38 @@ public sealed class StyleProfile
         StyleProfileContent content,
         DateTimeOffset createdAt)
     {
-        var expected = _versions.Count + 1;
+        var publication = TryPublishVersion(number, content, createdAt);
 
-        if (number != expected)
+        if (publication != VersionPublication.Published)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(number),
                 number,
-                $"Style profile '{Key}' expects version {expected}: versions are sequential and never replaced.");
+                $"Style profile '{Key}' expects version {NextVersionNumber}: versions are sequential and never replaced.");
         }
 
-        var version = StyleProfileVersion.Publish(Id, number, content, createdAt);
-        _versions.Add(version);
-        return version;
+        return _versions[^1];
+    }
+
+    public VersionPublication TryPublishVersion(
+        int number,
+        StyleProfileContent content,
+        DateTimeOffset createdAt)
+    {
+        var existing = FindVersion(number);
+
+        if (existing is not null)
+        {
+            return existing.Holds(content) ? VersionPublication.AlreadyStored : VersionPublication.ContentConflict;
+        }
+
+        if (number != NextVersionNumber)
+        {
+            return VersionPublication.OutOfSequence;
+        }
+
+        _versions.Add(StyleProfileVersion.Publish(Id, number, content, createdAt));
+        return VersionPublication.Published;
     }
 
     public StyleProfileVersion? FindVersion(int number) =>

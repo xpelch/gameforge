@@ -15,10 +15,17 @@ public enum ReferenceKind
     ApprovedOriginal,
 }
 
+public enum ReferenceReconciliation
+{
+    Unchanged,
+    Approved,
+    Conflict,
+}
+
 public sealed class ReferenceImage
 {
-    private const int BootstrapGeneration = 0;
-    private const int FirstProductionGeneration = 1;
+    public const int BootstrapGeneration = 0;
+    public const int FirstProductionGeneration = 1;
 
     private ReferenceImage(
         ReferenceImageId id,
@@ -78,7 +85,7 @@ public sealed class ReferenceImage
             ValidatedPath(relativePath),
             sha256,
             ReferenceKind.Candidate,
-            ValidatedProductionGeneration(libraryGeneration),
+            ValidatedGeneration(ReferenceKind.Candidate, libraryGeneration),
             approvedOn: null);
 
     public void Approve(DateOnly approvedOn)
@@ -93,15 +100,43 @@ public sealed class ReferenceImage
         ApprovedOn = approvedOn;
     }
 
-    private static string ValidatedPath(string relativePath)
+    public ReferenceReconciliation Reconcile(
+        ReferenceKind kind,
+        int libraryGeneration,
+        DateOnly? approvedOn)
+    {
+        if (Kind == kind && LibraryGeneration == libraryGeneration && ApprovedOn == approvedOn)
+        {
+            return ReferenceReconciliation.Unchanged;
+        }
+
+        if (!IsApprovalOf(kind, libraryGeneration) || approvedOn is not { } approvalDate)
+        {
+            return ReferenceReconciliation.Conflict;
+        }
+
+        Approve(approvalDate);
+        return ReferenceReconciliation.Approved;
+    }
+
+    public static bool BelongsToGeneration(ReferenceKind kind, int libraryGeneration) =>
+        kind switch
+        {
+            ReferenceKind.HistoricalBootstrap => libraryGeneration == BootstrapGeneration,
+            ReferenceKind.Candidate => libraryGeneration >= FirstProductionGeneration,
+            ReferenceKind.ApprovedOriginal => libraryGeneration >= FirstProductionGeneration,
+        };
+
+    private bool IsApprovalOf(ReferenceKind kind, int libraryGeneration) =>
+        Kind == ReferenceKind.Candidate
+        && kind == ReferenceKind.ApprovedOriginal
+        && LibraryGeneration == libraryGeneration;
+
+    public static string ValidatedPath(string relativePath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
 
-        var segments = relativePath.Split('/');
-
-        if (Path.IsPathRooted(relativePath)
-            || relativePath.Contains('\\', StringComparison.Ordinal)
-            || segments.Any(segment => segment is "" or "." or ".."))
+        if (!IsLibraryPath(relativePath))
         {
             throw new ArgumentException(
                 $"'{relativePath}' must be a relative path with '/' separators, inside the reference library.",
@@ -111,16 +146,22 @@ public sealed class ReferenceImage
         return relativePath;
     }
 
-    private static int ValidatedProductionGeneration(int libraryGeneration)
+    public static int ValidatedGeneration(ReferenceKind kind, int libraryGeneration)
     {
-        if (libraryGeneration < FirstProductionGeneration)
+        if (!BelongsToGeneration(kind, libraryGeneration))
         {
             throw new ArgumentOutOfRangeException(
                 nameof(libraryGeneration),
                 libraryGeneration,
-                $"Original images belong to generation {FirstProductionGeneration} or later; generation {BootstrapGeneration} is the historical bootstrap.");
+                $"{kind} at generation {libraryGeneration}; historical references are generation {BootstrapGeneration}, "
+                + $"candidates and approved originals {FirstProductionGeneration} or later.");
         }
 
         return libraryGeneration;
     }
+
+    private static bool IsLibraryPath(string relativePath) =>
+        !Path.IsPathRooted(relativePath)
+        && !relativePath.Contains('\\', StringComparison.Ordinal)
+        && !relativePath.Split('/').Any(segment => segment is "" or "." or "..");
 }

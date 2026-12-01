@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    # ubuntu-latest ships a running Docker engine, which Testcontainers needs for the persistence suite.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore GameForge.slnx
+
+      - name: Build
+        run: dotnet build GameForge.slnx --no-restore --configuration Release
+
+      - name: Test
+        run: dotnet test GameForge.slnx --no-build --configuration Release --logger "console;verbosity=normal"

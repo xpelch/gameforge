@@ -4,7 +4,7 @@ Three kinds of image, told apart by origin and approval. [`manifest.json`](manif
 
 | Kind | Origin | In git | Conditions |
 | --- | --- | --- | --- |
-| Historical bootstrap | Third-party | No: `historical/`, gitignored | Generation 0 only, until an approved original exists |
+| Historical bootstrap | Third-party | No: `historical/`, gitignored | Every request until an approved original exists, then never |
 | Candidate | Original, generated | Yes | Never |
 | Approved original | Original, approved by Xavier | Yes | Every request once it exists: the production references |
 
@@ -16,7 +16,7 @@ Third-party artwork that set the target style. It stays on Xavier's machine in `
 
 ## Candidates
 
-- `gen0-swordsman-01.webp`: the first original character, generated from generation 0 (the prompt and the historical reference). A young swordsman with spiky slate hair, a vermilion bandana, a cream capelet with a vermilion zigzag, olive shorts, brown gloves and boots, and a sword on his back with a red tassel. Standing three-quarter pose with a minimal ground shadow. Compared to the historical reference, it has angular, fragmented highlights and heavy paper granulation: the "Open decision" of `../style.md`. Not approved.
+- `gen1-swordsman-01.webp`: the first original character, generated from generation 0 (the prompt and the historical reference). A young swordsman with spiky slate hair, a vermilion bandana, a cream capelet with a vermilion zigzag, olive shorts, brown gloves and boots, and a sword on his back with a red tassel. Standing three-quarter pose with a minimal ground shadow. Compared to the historical reference, it has angular, fragmented highlights and heavy paper granulation: the "Open decision" of `../style.md`. Not approved.
 
 ## Approved originals
 

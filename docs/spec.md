@@ -12,7 +12,7 @@ The platform must support further projects, art directions, generation providers
 
 ## Art direction
 
-The direction lives in `art-direction/watercolor-1996/`: `style.md` is the authority, and `references/` holds two kinds of conditioning image. The historical bootstrap reference is third-party, stays local and gitignored, and conditions generation 0 only; approved original anchors are the production references from then on. Preserve:
+The direction lives in `art-direction/watercolor-1996/`: `style.md` is the authority, and `references/` holds two kinds of conditioning image. The historical bootstrap reference is third-party, stays local and gitignored, and conditions requests only until an approved original exists; approved original anchors are the production references from then on. Preserve:
 
 - traditional transparent watercolor washes;
 - organic pigment distribution and granulation;

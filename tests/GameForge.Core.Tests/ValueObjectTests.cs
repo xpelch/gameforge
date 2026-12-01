@@ -70,6 +70,24 @@ public sealed class ValueObjectTests
         Assert.Throws<ArgumentException>(() => new PaletteColor("Ochre", hex));
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void PaletteColor_BlankName_Throws(string name)
+    {
+        Assert.Throws<ArgumentException>(() => new PaletteColor(name, hex: null));
+    }
+
+    [Theory]
+    [InlineData("", "Thin ink outlines.")]
+    [InlineData(" ", "Thin ink outlines.")]
+    [InlineData("Linework", "")]
+    [InlineData("Linework", " ")]
+    public void StyleSection_BlankHeadingOrText_Throws(string heading, string text)
+    {
+        Assert.Throws<ArgumentException>(() => new StyleSection(heading, text));
+    }
+
     [Fact]
     public void StyleSection_ListText_StartsOnNewLine()
     {

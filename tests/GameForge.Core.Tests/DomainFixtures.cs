@@ -55,7 +55,7 @@ internal static class DomainFixtures
             new Slug("watercolor-1996"),
             styleProfileVersion,
             CandidateCount: 3,
-            SubjectDefaults: [],
+            SubjectDefaults: [new StyleSection("Character design", "Full body.")],
             ProductionConstraints: [new StyleSection("Composition", "Single character, plain background.")],
             FinalRequest: "Create an original illustration.");
 

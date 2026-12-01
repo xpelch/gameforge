@@ -25,6 +25,7 @@ public sealed class GenerationRecipeTests
             "Art direction: Soft watercolor on paper.\n\n"
             + "Linework: Thin ink outlines.\n\n"
             + "Asset category: character\n\n"
+            + "Character design: Full body.\n\n"
             + "Subject: A wandering swordsman\nDominant colors: Ochre, Rust\nPersonality: Calm\n\n"
             + "Composition: Single character, plain background.\n\n"
             + "Reference images: 1 attached.\n\n"
@@ -117,6 +118,32 @@ public sealed class GenerationRecipeTests
     }
 
     [Fact]
+    public void Define_ZeroVersion_Throws()
+    {
+        var definition = DomainFixtures.CharacterConcept() with { Version = 0 };
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => GenerationRecipe.Define(definition));
+    }
+
+    [Fact]
+    public void Define_ZeroStyleProfileVersion_Throws()
+    {
+        var definition = DomainFixtures.CharacterConcept(styleProfileVersion: 0);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => GenerationRecipe.Define(definition));
+    }
+
+    [Fact]
+    public void Define_PaddedFinalRequest_StoresItTrimmed()
+    {
+        var definition = DomainFixtures.CharacterConcept() with { FinalRequest = "  Create an original illustration.  " };
+
+        var recipe = GenerationRecipe.Define(definition);
+
+        Assert.Equal("Create an original illustration.", recipe.FinalRequest);
+    }
+
+    [Fact]
     public void Define_ZeroCandidates_Throws()
     {
         var definition = DomainFixtures.CharacterConcept() with { CandidateCount = 0 };
@@ -130,6 +157,42 @@ public sealed class GenerationRecipeTests
         var definition = DomainFixtures.CharacterConcept() with { FinalRequest = " " };
 
         Assert.Throws<ArgumentException>(() => GenerationRecipe.Define(definition));
+    }
+
+    [Fact]
+    public void IsDefinedBy_SameDefinitionWithPaddedFinalRequest_ReturnsTrue()
+    {
+        var recipe = GenerationRecipe.Define(DomainFixtures.CharacterConcept());
+        var definition = DomainFixtures.CharacterConcept() with { FinalRequest = "  Create an original illustration.  " };
+
+        var matches = recipe.IsDefinedBy(definition);
+
+        Assert.True(matches);
+    }
+
+    public static TheoryData<RecipeDefinition> ChangedDefinitions =>
+        new()
+        {
+            DomainFixtures.CharacterConcept() with { Key = new Slug("character.portrait") },
+            DomainFixtures.CharacterConcept() with { Version = 2 },
+            DomainFixtures.CharacterConcept() with { AssetCategory = AssetCategory.Monster },
+            DomainFixtures.CharacterConcept() with { StyleProfileKey = new Slug("ink-2001") },
+            DomainFixtures.CharacterConcept(styleProfileVersion: 2),
+            DomainFixtures.CharacterConcept() with { CandidateCount = 4 },
+            DomainFixtures.CharacterConcept() with { SubjectDefaults = [new StyleSection("Character design", "Half body.")] },
+            DomainFixtures.CharacterConcept() with { ProductionConstraints = [new StyleSection("Composition", "Two characters.")] },
+            DomainFixtures.CharacterConcept() with { FinalRequest = "Create a new illustration." },
+        };
+
+    [Theory]
+    [MemberData(nameof(ChangedDefinitions))]
+    public void IsDefinedBy_DefinitionChangedInOneMember_ReturnsFalse(RecipeDefinition definition)
+    {
+        var recipe = GenerationRecipe.Define(DomainFixtures.CharacterConcept());
+
+        var matches = recipe.IsDefinedBy(definition);
+
+        Assert.False(matches);
     }
 
     private static ReferenceImage HistoricalFor(StyleProfile profile) =>

@@ -38,7 +38,7 @@ Palette, references and recipes live beside it as JSON (`palette.json`, `referen
 
 | Kind | Where | In git | Conditions |
 |---|---|---|---|
-| Historical bootstrap | `references/historical/` | no: gitignored, hash only in the manifest | generation 0, and any later generation while no approved original exists |
+| Historical bootstrap | `references/historical/` | no: gitignored, hash only in the manifest | every request while no approved original exists |
 | Candidate | `references/` | yes | nothing |
 | Approved original | `references/` | yes | every generation once one exists |
 

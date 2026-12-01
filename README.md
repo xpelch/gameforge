@@ -8,4 +8,4 @@ First target: an original monster-collecting RPG in a mid-1990s watercolor illus
 - Plan and current phase: [`docs/plan.md`](docs/plan.md)
 - Agent instructions: [`AGENTS.md`](AGENTS.md)
 
-Status: repository skeleton, Phase 1.
+Status: Phase 1 (foundation) is done; Phase 2 (image generation) is in progress. Build and test with `dotnet test GameForge.slnx` (Docker needed for the persistence suite).

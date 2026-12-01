@@ -28,7 +28,7 @@ Shape: a modular monolith with independently executable AI workers. Add a projec
 - **Provenance.** Original generated images are immutable; processing is non-destructive and every derivative records its source, recipe, resolved prompt, provider, model version, parameters, processing history, evaluation and approval.
 - **Human approval** gates every production export. AI evaluation scores are advisory.
 - **White paper is art.** Background removal uses segmentation; untouched white regions inside a figure stay opaque.
-- **Original IP only.** No existing franchise characters, symbols or distinctive designs, in prompts, tracked references or outputs. The one third-party image is the historical bootstrap reference: it stays local and gitignored, and conditions generation 0 only.
+- **Original IP only.** No existing franchise characters, symbols or distinctive designs, in prompts, tracked references or outputs. The one third-party image is the historical bootstrap reference: it stays local and gitignored, and conditions requests only until an approved original exists.
 - **Tests after each phase**, run and passing before the phase is marked done in `docs/plan.md`. Blockers, assumptions and decisions go in `docs/decisions/` (one file per decision).
 - **Parallel agents** work on separate branches or worktrees, never on the same files at once. The default split (who builds, who reviews) is in `docs/plan.md`.
 

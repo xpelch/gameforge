@@ -1,3 +1,4 @@
+using System.Globalization;
 using GameForge.Core.Common;
 using GameForge.Core.Projects;
 using GameForge.Core.Recipes;
@@ -28,35 +29,56 @@ public sealed class ArtDirectionImporter(GameForgeDbContext dbContext, TimeProvi
         ArtDirectionPackage package,
         CancellationToken cancellationToken)
     {
-        var now = timeProvider.GetUtcNow();
-        var conflicts = new List<string>();
-        var tally = new ImportTally();
+        var import = new ImportContext(timeProvider.GetUtcNow());
 
-        var project = await FindOrAddProjectAsync(target, now, tally, cancellationToken);
+        ReportDuplicates(package, import);
+
+        if (import.Conflicts.Count > 0)
+        {
+            return import.ToResult();
+        }
+
+        var project = await FindOrAddProjectAsync(target, import, cancellationToken);
         var profile = await FindOrAddProfileAsync(project.Id, package, cancellationToken);
 
-        PublishVersionIfMissing(profile, package, now, tally, conflicts);
-        await SyncReferencesAsync(profile.Id, package.References, tally, conflicts, cancellationToken);
-        await AddMissingRecipesAsync(package.Recipes, tally, cancellationToken);
+        PublishVersionIfMissing(profile, package, import);
+        await SyncReferencesAsync(profile.Id, package.References, import, cancellationToken);
+        await AddMissingRecipesAsync(package.Recipes, import, cancellationToken);
 
-        if (conflicts.Count == 0)
+        if (import.Conflicts.Count == 0)
         {
             await dbContext.SaveChangesAsync(cancellationToken);
         }
 
-        return new ArtDirectionImportResult(
-            tally.Projects,
-            tally.StyleVersions,
-            tally.References,
-            tally.Approvals,
-            tally.Recipes,
-            conflicts);
+        return import.ToResult();
+    }
+
+    private static void ReportDuplicates(ArtDirectionPackage package, ImportContext import)
+    {
+        var duplicatePaths = package.References
+            .GroupBy(entry => entry.RelativePath, StringComparer.Ordinal)
+            .Where(group => group.Count() > 1)
+            .Select(group => group.Key);
+
+        foreach (var path in duplicatePaths)
+        {
+            import.Conflicts.Add($"Reference '{path}' is listed more than once in the manifest.");
+        }
+
+        var duplicateRecipes = package.Recipes
+            .GroupBy(definition => (definition.Key, definition.Version))
+            .Where(group => group.Count() > 1)
+            .Select(group => group.Key);
+
+        foreach (var (key, version) in duplicateRecipes)
+        {
+            import.Conflicts.Add($"Recipe '{key}' version {version} is defined more than once.");
+        }
     }
 
     private async Task<Project> FindOrAddProjectAsync(
         ProjectTarget target,
-        DateTimeOffset now,
-        ImportTally tally,
+        ImportContext import,
         CancellationToken cancellationToken)
     {
         var existing = await dbContext.Projects.SingleOrDefaultAsync(
@@ -68,9 +90,9 @@ public sealed class ArtDirectionImporter(GameForgeDbContext dbContext, TimeProvi
             return existing;
         }
 
-        var project = Project.Create(target.Name, target.Slug, now);
+        var project = Project.Create(target.Name, target.Slug, import.Now);
         dbContext.Projects.Add(project);
-        tally.Projects++;
+        import.ProjectsAdded++;
         return project;
     }
 
@@ -96,42 +118,29 @@ public sealed class ArtDirectionImporter(GameForgeDbContext dbContext, TimeProvi
     private static void PublishVersionIfMissing(
         StyleProfile profile,
         ArtDirectionPackage package,
-        DateTimeOffset now,
-        ImportTally tally,
-        List<string> conflicts)
+        ImportContext import)
     {
-        var existing = profile.FindVersion(package.Version);
-        var sourceSha256 = Sha256Hash.OfText(package.Content.OriginalPrompt);
+        var publication = profile.TryPublishVersion(package.Version, package.Content, import.Now);
 
-        if (existing is not null)
+        Action record = publication switch
         {
-            if (existing.SourceSha256 != sourceSha256)
-            {
-                conflicts.Add(
-                    $"Style profile '{package.Key}' version {package.Version} is stored with prompt {existing.SourceSha256}, "
-                    + $"the files hold {sourceSha256}. A changed prompt needs a new version number.");
-            }
+            VersionPublication.Published => () => import.StyleVersionsAdded++,
+            VersionPublication.AlreadyStored => RecordNothing,
+            VersionPublication.ContentConflict => () => import.Conflicts.Add(
+                $"Style profile '{package.Key}' version {package.Version} is stored with other content than the files hold. "
+                + "A changed prompt, section list or palette needs a new version number."),
+            VersionPublication.OutOfSequence => () => import.Conflicts.Add(
+                $"Style profile '{package.Key}' can publish version {profile.NextVersionNumber} next, "
+                + $"not version {package.Version}."),
+        };
 
-            return;
-        }
-
-        if (package.Version != profile.Versions.Count + 1)
-        {
-            conflicts.Add(
-                $"Style profile '{package.Key}' has {profile.Versions.Count} stored version(s); "
-                + $"version {package.Version} cannot be published next.");
-            return;
-        }
-
-        profile.PublishVersion(package.Version, package.Content, now);
-        tally.StyleVersions++;
+        record();
     }
 
     private async Task SyncReferencesAsync(
         StyleProfileId profileId,
         IReadOnlyList<ReferenceEntry> entries,
-        ImportTally tally,
-        List<string> conflicts,
+        ImportContext import,
         CancellationToken cancellationToken)
     {
         var stored = await dbContext.ReferenceImages
@@ -143,43 +152,69 @@ public sealed class ArtDirectionImporter(GameForgeDbContext dbContext, TimeProvi
             if (!stored.TryGetValue(entry.RelativePath, out var image))
             {
                 dbContext.ReferenceImages.Add(CreateReference(profileId, entry));
-                tally.References++;
+                import.ReferencesAdded++;
                 continue;
             }
 
-            if (image.Sha256 != entry.Sha256)
-            {
-                conflicts.Add(
-                    $"Reference '{entry.RelativePath}' is stored with hash {image.Sha256}, the manifest says {entry.Sha256}.");
-                continue;
-            }
-
-            if (image.Kind == ReferenceKind.Candidate && entry.Kind == ReferenceKind.ApprovedOriginal)
-            {
-                image.Approve(ApprovalDate(entry));
-                tally.Approvals++;
-            }
+            SyncStoredReference(image, entry, import);
         }
     }
 
+    private static void SyncStoredReference(ReferenceImage image, ReferenceEntry entry, ImportContext import)
+    {
+        if (image.Sha256 != entry.Sha256)
+        {
+            import.Conflicts.Add(
+                $"Reference '{entry.RelativePath}' is stored with hash {image.Sha256}, the manifest says {entry.Sha256}.");
+            return;
+        }
+
+        var reconciliation = image.Reconcile(entry.Kind, entry.LibraryGeneration, entry.ApprovedOn);
+
+        Action record = reconciliation switch
+        {
+            ReferenceReconciliation.Unchanged => RecordNothing,
+            ReferenceReconciliation.Approved => () => import.ReferencesApproved++,
+            ReferenceReconciliation.Conflict => () => import.Conflicts.Add(
+                $"Reference '{entry.RelativePath}' is stored as {image.Kind} generation {image.LibraryGeneration} "
+                + $"approved on {DescribeApproval(image.ApprovedOn)}; the manifest says {entry.Kind} "
+                + $"generation {entry.LibraryGeneration} approved on {DescribeApproval(entry.ApprovedOn)}."),
+        };
+
+        record();
+    }
+
+    private static void RecordNothing()
+    {
+    }
+
+    private static string DescribeApproval(DateOnly? approvedOn) =>
+        approvedOn?.ToString("O", CultureInfo.InvariantCulture) ?? "never";
+
     private async Task AddMissingRecipesAsync(
         IReadOnlyList<RecipeDefinition> definitions,
-        ImportTally tally,
+        ImportContext import,
         CancellationToken cancellationToken)
     {
         foreach (var definition in definitions)
         {
-            var exists = await dbContext.GenerationRecipes.AnyAsync(
+            var existing = await dbContext.GenerationRecipes.FirstOrDefaultAsync(
                 recipe => recipe.Key == definition.Key && recipe.Version == definition.Version,
                 cancellationToken);
 
-            if (exists)
+            if (existing is null)
             {
+                dbContext.GenerationRecipes.Add(GenerationRecipe.Define(definition));
+                import.RecipesAdded++;
                 continue;
             }
 
-            dbContext.GenerationRecipes.Add(GenerationRecipe.Define(definition));
-            tally.Recipes++;
+            if (!existing.IsDefinedBy(definition))
+            {
+                import.Conflicts.Add(
+                    $"Recipe '{definition.Key}' version {definition.Version} is stored with other content than the files hold. "
+                    + "A changed recipe needs a new version number.");
+            }
         }
     }
 
@@ -204,16 +239,23 @@ public sealed class ArtDirectionImporter(GameForgeDbContext dbContext, TimeProvi
         entry.ApprovedOn ?? throw new InvalidOperationException(
             $"Reference '{entry.RelativePath}' is approved without a date; the loader should have rejected it.");
 
-    private sealed class ImportTally
+    private sealed class ImportContext(DateTimeOffset now)
     {
-        public int Projects { get; set; }
+        public DateTimeOffset Now { get; } = now;
 
-        public int StyleVersions { get; set; }
+        public List<string> Conflicts { get; } = [];
 
-        public int References { get; set; }
+        public int ProjectsAdded { get; set; }
 
-        public int Approvals { get; set; }
+        public int StyleVersionsAdded { get; set; }
 
-        public int Recipes { get; set; }
+        public int ReferencesAdded { get; set; }
+
+        public int ReferencesApproved { get; set; }
+
+        public int RecipesAdded { get; set; }
+
+        public ArtDirectionImportResult ToResult() =>
+            new(ProjectsAdded, StyleVersionsAdded, ReferencesAdded, ReferencesApproved, RecipesAdded, Conflicts);
     }
 }

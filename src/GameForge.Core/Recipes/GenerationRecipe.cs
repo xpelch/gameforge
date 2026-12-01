@@ -71,12 +71,17 @@ public sealed class GenerationRecipe
 
     public string FinalRequest { get; private set; }
 
-    public static GenerationRecipe Define(RecipeDefinition definition)
+    public static void Validate(RecipeDefinition definition)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(definition.Version, FirstVersion);
         ArgumentOutOfRangeException.ThrowIfLessThan(definition.StyleProfileVersion, FirstVersion);
         ArgumentOutOfRangeException.ThrowIfLessThan(definition.CandidateCount, MinimumCandidateCount);
         ArgumentException.ThrowIfNullOrWhiteSpace(definition.FinalRequest);
+    }
+
+    public static GenerationRecipe Define(RecipeDefinition definition)
+    {
+        Validate(definition);
 
         return new GenerationRecipe(
             GenerationRecipeId.New(),
@@ -90,6 +95,17 @@ public sealed class GenerationRecipe
             [.. definition.ProductionConstraints],
             definition.FinalRequest.Trim());
     }
+
+    public bool IsDefinedBy(RecipeDefinition definition) =>
+        Key == definition.Key
+        && Version == definition.Version
+        && AssetCategory == definition.AssetCategory
+        && StyleProfileKey == definition.StyleProfileKey
+        && StyleProfileVersion == definition.StyleProfileVersion
+        && CandidateCount == definition.CandidateCount
+        && SubjectDefaults.SequenceEqual(definition.SubjectDefaults)
+        && ProductionConstraints.SequenceEqual(definition.ProductionConstraints)
+        && string.Equals(FinalRequest, definition.FinalRequest.Trim(), StringComparison.Ordinal);
 
     public PromptComposition Compose(
         StyleProfile profile,
