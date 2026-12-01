@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Globalization;
 using GameForge.Core.Common;
 using GameForge.Core.Projects;
@@ -123,26 +122,19 @@ public sealed class ArtDirectionImporter(GameForgeDbContext dbContext, TimeProvi
     {
         var publication = profile.TryPublishVersion(package.Version, package.Content, import.Now);
 
-        switch (publication)
+        Action record = publication switch
         {
-            case VersionPublication.Published:
-                import.StyleVersionsAdded++;
-                break;
-            case VersionPublication.AlreadyStored:
-                break;
-            case VersionPublication.ContentConflict:
-                import.Conflicts.Add(
-                    $"Style profile '{package.Key}' version {package.Version} is stored with other content than the files hold. "
-                    + "A changed prompt, section list or palette needs a new version number.");
-                break;
-            case VersionPublication.OutOfSequence:
-                import.Conflicts.Add(
-                    $"Style profile '{package.Key}' can publish version {profile.NextVersionNumber} next, "
-                    + $"not version {package.Version}.");
-                break;
-            default:
-                throw new UnreachableException($"Unknown version publication {publication}.");
-        }
+            VersionPublication.Published => () => import.StyleVersionsAdded++,
+            VersionPublication.AlreadyStored => RecordNothing,
+            VersionPublication.ContentConflict => () => import.Conflicts.Add(
+                $"Style profile '{package.Key}' version {package.Version} is stored with other content than the files hold. "
+                + "A changed prompt, section list or palette needs a new version number."),
+            VersionPublication.OutOfSequence => () => import.Conflicts.Add(
+                $"Style profile '{package.Key}' can publish version {profile.NextVersionNumber} next, "
+                + $"not version {package.Version}."),
+        };
+
+        record();
     }
 
     private async Task SyncReferencesAsync(
@@ -179,22 +171,21 @@ public sealed class ArtDirectionImporter(GameForgeDbContext dbContext, TimeProvi
 
         var reconciliation = image.Reconcile(entry.Kind, entry.LibraryGeneration, entry.ApprovedOn);
 
-        switch (reconciliation)
+        Action record = reconciliation switch
         {
-            case ReferenceReconciliation.Unchanged:
-                break;
-            case ReferenceReconciliation.Approved:
-                import.ReferencesApproved++;
-                break;
-            case ReferenceReconciliation.Conflict:
-                import.Conflicts.Add(
-                    $"Reference '{entry.RelativePath}' is stored as {image.Kind} generation {image.LibraryGeneration} "
-                    + $"approved on {DescribeApproval(image.ApprovedOn)}; the manifest says {entry.Kind} "
-                    + $"generation {entry.LibraryGeneration} approved on {DescribeApproval(entry.ApprovedOn)}.");
-                break;
-            default:
-                throw new UnreachableException($"Unknown reference reconciliation {reconciliation}.");
-        }
+            ReferenceReconciliation.Unchanged => RecordNothing,
+            ReferenceReconciliation.Approved => () => import.ReferencesApproved++,
+            ReferenceReconciliation.Conflict => () => import.Conflicts.Add(
+                $"Reference '{entry.RelativePath}' is stored as {image.Kind} generation {image.LibraryGeneration} "
+                + $"approved on {DescribeApproval(image.ApprovedOn)}; the manifest says {entry.Kind} "
+                + $"generation {entry.LibraryGeneration} approved on {DescribeApproval(entry.ApprovedOn)}."),
+        };
+
+        record();
+    }
+
+    private static void RecordNothing()
+    {
     }
 
     private static string DescribeApproval(DateOnly? approvedOn) =>
