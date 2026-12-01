@@ -10,9 +10,9 @@ internal sealed class TypedIdConverter<TId>() : ValueConverter<TId, Guid>(ToGuid
 
     private static Expression<Func<TId, Guid>> ToGuid()
     {
-        var id = Expression.Parameter(typeof(TId), "id");
+        var typedId = Expression.Parameter(typeof(TId), "typedId");
 
-        return Expression.Lambda<Func<TId, Guid>>(Expression.Property(id, ValuePropertyName), id);
+        return Expression.Lambda<Func<TId, Guid>>(Expression.Property(typedId, ValuePropertyName), typedId);
     }
 
     private static Expression<Func<Guid, TId>> FromGuid()

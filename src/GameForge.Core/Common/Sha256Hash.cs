@@ -23,9 +23,8 @@ public sealed record Sha256Hash
 
     public string Value { get; }
 
-    public static bool IsDigest(string? value) =>
-        value is not null
-        && value.Length == HexLength
+    private static bool IsDigest(string value) =>
+        value.Length == HexLength
         && value.All(char.IsAsciiHexDigitLower);
 
     public static Sha256Hash Of(ReadOnlySpan<byte> content) =>

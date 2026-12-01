@@ -85,7 +85,7 @@ public sealed class ReferenceImage
             ValidatedPath(relativePath),
             sha256,
             ReferenceKind.Candidate,
-            ValidatedProductionGeneration(libraryGeneration),
+            ValidatedGeneration(ReferenceKind.Candidate, libraryGeneration),
             approvedOn: null);
 
     public void Approve(DateOnly approvedOn)
@@ -99,12 +99,6 @@ public sealed class ReferenceImage
         Kind = ReferenceKind.ApprovedOriginal;
         ApprovedOn = approvedOn;
     }
-
-    public static bool IsLibraryPath(string? relativePath) =>
-        !string.IsNullOrWhiteSpace(relativePath)
-        && !Path.IsPathRooted(relativePath)
-        && !relativePath.Contains('\\', StringComparison.Ordinal)
-        && !relativePath.Split('/').Any(segment => segment is "" or "." or "..");
 
     public ReferenceReconciliation Reconcile(
         ReferenceKind kind,
@@ -138,7 +132,7 @@ public sealed class ReferenceImage
         && kind == ReferenceKind.ApprovedOriginal
         && LibraryGeneration == libraryGeneration;
 
-    private static string ValidatedPath(string relativePath)
+    public static string ValidatedPath(string relativePath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
 
@@ -152,16 +146,22 @@ public sealed class ReferenceImage
         return relativePath;
     }
 
-    private static int ValidatedProductionGeneration(int libraryGeneration)
+    public static int ValidatedGeneration(ReferenceKind kind, int libraryGeneration)
     {
-        if (libraryGeneration < FirstProductionGeneration)
+        if (!BelongsToGeneration(kind, libraryGeneration))
         {
             throw new ArgumentOutOfRangeException(
                 nameof(libraryGeneration),
                 libraryGeneration,
-                $"Original images belong to generation {FirstProductionGeneration} or later; generation {BootstrapGeneration} is the historical bootstrap.");
+                $"{kind} at generation {libraryGeneration}; historical references are generation {BootstrapGeneration}, "
+                + $"candidates and approved originals {FirstProductionGeneration} or later.");
         }
 
         return libraryGeneration;
     }
+
+    private static bool IsLibraryPath(string relativePath) =>
+        !Path.IsPathRooted(relativePath)
+        && !relativePath.Contains('\\', StringComparison.Ordinal)
+        && !relativePath.Split('/').Any(segment => segment is "" or "." or "..");
 }

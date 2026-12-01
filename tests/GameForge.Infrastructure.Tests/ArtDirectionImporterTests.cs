@@ -172,7 +172,7 @@ public sealed class ArtDirectionImporterTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task ImportAsync_DuplicateRecipe_ReportsConflict()
+    public async Task ImportAsync_DuplicateRecipe_ReportsConflictAndSavesNothing()
     {
         var connectionString = await postgres.CreateMigratedDatabaseAsync();
         var package = await LoadWatercolorAsync();
@@ -181,6 +181,9 @@ public sealed class ArtDirectionImporterTests(PostgresFixture postgres)
         var result = await ImportAsync(connectionString, duplicated);
 
         Assert.Contains(result.Conflicts, conflict => conflict.Contains("defined more than once", StringComparison.Ordinal));
+        await using var context = PostgresFixture.CreateContext(connectionString);
+        Assert.Equal(0, await context.Projects.CountAsync());
+        Assert.Equal(0, await context.GenerationRecipes.CountAsync());
     }
 
     [Fact]

@@ -128,7 +128,7 @@ public sealed class ArtDirectionLoaderTests
     [InlineData(StyleProfileFile, "\"references\": \"references/manifest.json\"", "\"notes\": \"references/manifest.json\"", "style-profile.json: references manifest is required")]
     [InlineData(PaletteFile, "{ \"name\": \"vermilion\", \"hex\": null }", "{ \"name\": \"vermilion\", \"hex\": \"red\" }", "#rrggbb")]
     [InlineData(ManifestPath, "\"kind\": \"candidate\"", "\"kind\": \"draft\"", "every image needs file")]
-    [InlineData(ManifestPath, "80a1e538", "80A1E538", "lowercase hex characters")]
+    [InlineData(ManifestPath, "80a1e538", "80A1E538", "lowercase hexadecimal characters")]
     [InlineData(ManifestPath, "\"historical/gen0-historical-01.webp\"", "\"historical\\\\gen0-historical-01.webp\"", "must be a relative path")]
     [InlineData(ManifestPath, "\"gen1-swordsman-01.webp\"", "\"../gen1-swordsman-01.webp\"", "must be a relative path")]
     [InlineData(ManifestPath, "\"generation\": 1", "\"generation\": 0", "at generation 0;")]

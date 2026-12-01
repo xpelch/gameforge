@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using GameForge.Core.Assets;
 using GameForge.Core.Common;
@@ -153,15 +154,12 @@ public static class ArtDirectionLoader
 
             foreach (var color in palette.Colors)
             {
-                try
+                if (!TryBuild(fileName, () => new PaletteColor(color.Name ?? "", color.Hex), out var paletteColor))
                 {
-                    colors.Add(new PaletteColor(color.Name ?? "", color.Hex));
-                }
-                catch (ArgumentException exception)
-                {
-                    Errors.Add($"{fileName}: {exception.Message}");
                     return null;
                 }
+
+                colors.Add(paletteColor);
             }
 
             return colors;
@@ -184,11 +182,12 @@ public static class ArtDirectionLoader
                 return null;
             }
 
+            var libraryDirectory = Path.GetDirectoryName(Path.Combine(directory, manifestPath)) ?? directory;
             var entries = new List<ReferenceEntry>();
 
             foreach (var image in manifest.Images)
             {
-                var entry = await ReadReferenceEntryAsync(manifestPath, image, cancellationToken);
+                var entry = await ReadReferenceEntryAsync(manifestPath, libraryDirectory, image, cancellationToken);
 
                 if (entry is not null)
                 {
@@ -201,6 +200,7 @@ public static class ArtDirectionLoader
 
         private async Task<ReferenceEntry?> ReadReferenceEntryAsync(
             string manifestPath,
+            string libraryDirectory,
             ReferenceEntryFile image,
             CancellationToken cancellationToken)
         {
@@ -218,29 +218,15 @@ public static class ArtDirectionLoader
                 return null;
             }
 
-            if (!Sha256Hash.IsDigest(image.Sha256))
+            var source = $"{manifestPath} '{image.File}'";
+
+            if (!TryBuild(source, () => new Sha256Hash(image.Sha256), out var declared)
+                || !TryBuild(source, () => ReferenceImage.ValidatedPath(image.File), out _)
+                || !TryBuild(source, () => ReferenceImage.ValidatedGeneration(kind.Value, image.Generation), out _))
             {
-                Errors.Add($"{manifestPath}: '{image.File}' sha256 '{image.Sha256}' is not {Sha256Hash.HexLength} lowercase hex characters.");
                 return null;
             }
 
-            if (!ReferenceImage.IsLibraryPath(image.File))
-            {
-                Errors.Add($"{manifestPath}: '{image.File}' must be a relative path with '/' separators, inside the reference library.");
-                return null;
-            }
-
-            if (!ReferenceImage.BelongsToGeneration(kind.Value, image.Generation))
-            {
-                Errors.Add(
-                    $"{manifestPath}: '{image.File}' is {kind} at generation {image.Generation}; "
-                    + $"historical references are generation {ReferenceImage.BootstrapGeneration}, "
-                    + $"candidates and approved originals {ReferenceImage.FirstProductionGeneration} or later.");
-                return null;
-            }
-
-            var declared = new Sha256Hash(image.Sha256);
-            var libraryDirectory = Path.GetDirectoryName(Path.Combine(directory, manifestPath)) ?? directory;
             var path = Path.Combine(libraryDirectory, image.File);
 
             if (!File.Exists(path))
@@ -325,17 +311,16 @@ public static class ArtDirectionLoader
                 constraints,
                 finalRequest);
 
-            try
-            {
-                GenerationRecipe.Validate(definition);
-            }
-            catch (ArgumentException exception)
-            {
-                Errors.Add($"{fileName}: {exception.Message}");
-                return null;
-            }
+            var isValid = TryBuild(
+                fileName,
+                () =>
+                {
+                    GenerationRecipe.Validate(definition);
+                    return definition;
+                },
+                out var validated);
 
-            return definition;
+            return isValid ? validated : null;
         }
 
         private string? ResolveFinalRequest(
@@ -370,15 +355,9 @@ public static class ArtDirectionLoader
                 return null;
             }
 
-            try
-            {
-                return new StyleProfileContent(prompt.Text, sections, palette);
-            }
-            catch (ArgumentException exception)
-            {
-                Errors.Add($"{StyleProfileFileName}: {exception.Message}");
-                return null;
-            }
+            return TryBuild(StyleProfileFileName, () => new StyleProfileContent(prompt.Text, sections, palette), out var content)
+                ? content
+                : null;
         }
 
         private IReadOnlyList<StyleSection>? ResolveSections(
@@ -403,16 +382,24 @@ public static class ArtDirectionLoader
             return [.. headings.Select(heading => prompt.FindSection(heading)).OfType<StyleSection>()];
         }
 
-        private Slug? ParseSlug(string? value, string fileName)
+        private Slug? ParseSlug(string? value, string fileName) =>
+            TryBuild(fileName, () => new Slug(value ?? ""), out var slug) ? slug : null;
+
+        private bool TryBuild<TValue>(
+            string source,
+            Func<TValue> build,
+            [MaybeNullWhen(false)] out TValue value)
         {
             try
             {
-                return new Slug(value ?? "");
+                value = build();
+                return true;
             }
             catch (ArgumentException exception)
             {
-                Errors.Add($"{fileName}: {exception.Message}");
-                return null;
+                Errors.Add($"{source}: {exception.Message}");
+                value = default;
+                return false;
             }
         }
 
