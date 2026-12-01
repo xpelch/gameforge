@@ -180,19 +180,25 @@ public sealed class ArtDirectionImporter(GameForgeDbContext dbContext, TimeProvi
 
         var reconciliation = image.Reconcile(entry.Kind, entry.LibraryGeneration, entry.ApprovedOn);
 
-        switch (reconciliation)
+        var conflict = reconciliation switch
         {
-            case ReferenceReconciliation.Unchanged:
-                break;
-            case ReferenceReconciliation.Approved:
-                import.ReferencesApproved++;
-                break;
-            case ReferenceReconciliation.Conflict:
-                import.Conflicts.Add(
-                    $"Reference '{entry.RelativePath}' is stored as {image.Kind} generation {image.LibraryGeneration} "
-                    + $"approved on {DescribeApproval(image.ApprovedOn)}; the manifest says {entry.Kind} "
-                    + $"generation {entry.LibraryGeneration} approved on {DescribeApproval(entry.ApprovedOn)}.");
-                break;
+            ReferenceReconciliation.Unchanged => null,
+            ReferenceReconciliation.Approved => null,
+            ReferenceReconciliation.Conflict =>
+                $"Reference '{entry.RelativePath}' is stored as {image.Kind} generation {image.LibraryGeneration} "
+                + $"approved on {DescribeApproval(image.ApprovedOn)}; the manifest says {entry.Kind} "
+                + $"generation {entry.LibraryGeneration} approved on {DescribeApproval(entry.ApprovedOn)}.",
+        };
+
+        if (conflict is not null)
+        {
+            import.Conflicts.Add(conflict);
+            return;
+        }
+
+        if (reconciliation == ReferenceReconciliation.Approved)
+        {
+            import.ReferencesApproved++;
         }
     }
 
