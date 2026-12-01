@@ -15,6 +15,13 @@ public enum ReferenceKind
     ApprovedOriginal,
 }
 
+public enum ReferenceReconciliation
+{
+    Unchanged,
+    Approved,
+    Conflict,
+}
+
 public sealed class ReferenceImage
 {
     public const int BootstrapGeneration = 0;
@@ -99,10 +106,37 @@ public sealed class ReferenceImage
         && !relativePath.Contains('\\', StringComparison.Ordinal)
         && !relativePath.Split('/').Any(segment => segment is "" or "." or "..");
 
+    public ReferenceReconciliation Reconcile(
+        ReferenceKind kind,
+        int libraryGeneration,
+        DateOnly? approvedOn)
+    {
+        if (Kind == kind && LibraryGeneration == libraryGeneration && ApprovedOn == approvedOn)
+        {
+            return ReferenceReconciliation.Unchanged;
+        }
+
+        if (!IsApprovalOf(kind, libraryGeneration) || approvedOn is not { } approvalDate)
+        {
+            return ReferenceReconciliation.Conflict;
+        }
+
+        Approve(approvalDate);
+        return ReferenceReconciliation.Approved;
+    }
+
     public static bool BelongsToGeneration(ReferenceKind kind, int libraryGeneration) =>
-        kind == ReferenceKind.HistoricalBootstrap
-            ? libraryGeneration == BootstrapGeneration
-            : libraryGeneration >= FirstProductionGeneration;
+        kind switch
+        {
+            ReferenceKind.HistoricalBootstrap => libraryGeneration == BootstrapGeneration,
+            ReferenceKind.Candidate => libraryGeneration >= FirstProductionGeneration,
+            ReferenceKind.ApprovedOriginal => libraryGeneration >= FirstProductionGeneration,
+        };
+
+    private bool IsApprovalOf(ReferenceKind kind, int libraryGeneration) =>
+        Kind == ReferenceKind.Candidate
+        && kind == ReferenceKind.ApprovedOriginal
+        && LibraryGeneration == libraryGeneration;
 
     private static string ValidatedPath(string relativePath)
     {
@@ -120,7 +154,7 @@ public sealed class ReferenceImage
 
     private static int ValidatedProductionGeneration(int libraryGeneration)
     {
-        if (!BelongsToGeneration(ReferenceKind.Candidate, libraryGeneration))
+        if (libraryGeneration < FirstProductionGeneration)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(libraryGeneration),

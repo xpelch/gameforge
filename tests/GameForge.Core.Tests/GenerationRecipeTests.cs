@@ -159,6 +159,42 @@ public sealed class GenerationRecipeTests
         Assert.Throws<ArgumentException>(() => GenerationRecipe.Define(definition));
     }
 
+    [Fact]
+    public void IsDefinedBy_SameDefinitionWithPaddedFinalRequest_ReturnsTrue()
+    {
+        var recipe = GenerationRecipe.Define(DomainFixtures.CharacterConcept());
+        var definition = DomainFixtures.CharacterConcept() with { FinalRequest = "  Create an original illustration.  " };
+
+        var matches = recipe.IsDefinedBy(definition);
+
+        Assert.True(matches);
+    }
+
+    public static TheoryData<RecipeDefinition> ChangedDefinitions =>
+        new()
+        {
+            DomainFixtures.CharacterConcept() with { Key = new Slug("character.portrait") },
+            DomainFixtures.CharacterConcept() with { Version = 2 },
+            DomainFixtures.CharacterConcept() with { AssetCategory = AssetCategory.Monster },
+            DomainFixtures.CharacterConcept() with { StyleProfileKey = new Slug("ink-2001") },
+            DomainFixtures.CharacterConcept(styleProfileVersion: 2),
+            DomainFixtures.CharacterConcept() with { CandidateCount = 4 },
+            DomainFixtures.CharacterConcept() with { SubjectDefaults = [new StyleSection("Character design", "Half body.")] },
+            DomainFixtures.CharacterConcept() with { ProductionConstraints = [new StyleSection("Composition", "Two characters.")] },
+            DomainFixtures.CharacterConcept() with { FinalRequest = "Create a new illustration." },
+        };
+
+    [Theory]
+    [MemberData(nameof(ChangedDefinitions))]
+    public void IsDefinedBy_DefinitionChangedInOneMember_ReturnsFalse(RecipeDefinition definition)
+    {
+        var recipe = GenerationRecipe.Define(DomainFixtures.CharacterConcept());
+
+        var matches = recipe.IsDefinedBy(definition);
+
+        Assert.False(matches);
+    }
+
     private static ReferenceImage HistoricalFor(StyleProfile profile) =>
         ReferenceImage.HistoricalBootstrap(profile.Id, "historical/gen0-historical-01.webp", DomainFixtures.SomeHash);
 

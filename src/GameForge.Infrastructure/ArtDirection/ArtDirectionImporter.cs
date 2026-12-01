@@ -120,30 +120,30 @@ public sealed class ArtDirectionImporter(GameForgeDbContext dbContext, TimeProvi
         ArtDirectionPackage package,
         ImportContext import)
     {
-        var existing = profile.FindVersion(package.Version);
+        var publication = profile.TryPublishVersion(package.Version, package.Content, import.Now);
 
-        if (existing is not null)
+        var conflict = publication switch
         {
-            if (!existing.Holds(package.Content))
-            {
-                import.Conflicts.Add(
-                    $"Style profile '{package.Key}' version {package.Version} is stored with other content than the files hold. "
-                    + "A changed prompt, section list or palette needs a new version number.");
-            }
-
-            return;
-        }
-
-        if (package.Version != profile.NextVersionNumber)
-        {
-            import.Conflicts.Add(
+            VersionPublication.Published => null,
+            VersionPublication.AlreadyStored => null,
+            VersionPublication.ContentConflict =>
+                $"Style profile '{package.Key}' version {package.Version} is stored with other content than the files hold. "
+                + "A changed prompt, section list or palette needs a new version number.",
+            VersionPublication.OutOfSequence =>
                 $"Style profile '{package.Key}' can publish version {profile.NextVersionNumber} next, "
-                + $"not version {package.Version}.");
+                + $"not version {package.Version}.",
+        };
+
+        if (conflict is not null)
+        {
+            import.Conflicts.Add(conflict);
             return;
         }
 
-        profile.PublishVersion(package.Version, package.Content, import.Now);
-        import.StyleVersionsAdded++;
+        if (publication == VersionPublication.Published)
+        {
+            import.StyleVersionsAdded++;
+        }
     }
 
     private async Task SyncReferencesAsync(
@@ -178,34 +178,26 @@ public sealed class ArtDirectionImporter(GameForgeDbContext dbContext, TimeProvi
             return;
         }
 
-        if (IsApprovalOf(image, entry))
-        {
-            image.Approve(ApprovalDate(entry));
-            import.ReferencesApproved++;
-            return;
-        }
+        var reconciliation = image.Reconcile(entry.Kind, entry.LibraryGeneration, entry.ApprovedOn);
 
-        if (!IsRecordedAs(image, entry))
+        switch (reconciliation)
         {
-            import.Conflicts.Add(
-                $"Reference '{entry.RelativePath}' is stored as {image.Kind} generation {image.LibraryGeneration} "
-                + $"approved on {DescribeApproval(image.ApprovedOn)}; the manifest says {entry.Kind} "
-                + $"generation {entry.LibraryGeneration} approved on {DescribeApproval(entry.ApprovedOn)}.");
+            case ReferenceReconciliation.Unchanged:
+                break;
+            case ReferenceReconciliation.Approved:
+                import.ReferencesApproved++;
+                break;
+            case ReferenceReconciliation.Conflict:
+                import.Conflicts.Add(
+                    $"Reference '{entry.RelativePath}' is stored as {image.Kind} generation {image.LibraryGeneration} "
+                    + $"approved on {DescribeApproval(image.ApprovedOn)}; the manifest says {entry.Kind} "
+                    + $"generation {entry.LibraryGeneration} approved on {DescribeApproval(entry.ApprovedOn)}.");
+                break;
         }
     }
 
     private static string DescribeApproval(DateOnly? approvedOn) =>
         approvedOn?.ToString("O", CultureInfo.InvariantCulture) ?? "never";
-
-    private static bool IsApprovalOf(ReferenceImage image, ReferenceEntry entry) =>
-        image.Kind == ReferenceKind.Candidate
-        && entry.Kind == ReferenceKind.ApprovedOriginal
-        && image.LibraryGeneration == entry.LibraryGeneration;
-
-    private static bool IsRecordedAs(ReferenceImage image, ReferenceEntry entry) =>
-        image.Kind == entry.Kind
-        && image.LibraryGeneration == entry.LibraryGeneration
-        && image.ApprovedOn == entry.ApprovedOn;
 
     private async Task AddMissingRecipesAsync(
         IReadOnlyList<RecipeDefinition> definitions,
