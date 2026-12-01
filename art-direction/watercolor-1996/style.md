@@ -61,7 +61,9 @@ The permanent part of the prompt is identical for a protagonist, a monster, a tr
 | Final aesthetic | Pose, perspective, framing, background |
 | Avoid | Silhouette |
 
-"Character design" and "Composition" in the original prompt are the variable part, written for one character concept: they become the defaults of the `character.concept` recipe, not of the style.
+"Character design" and "Composition" in the original prompt are the variable part, written for one character concept: they become the defaults of the `character.concept` recipe, not of the style. So does the opening sentence ("Create an entirely original character…"), which becomes that recipe's final request.
+
+[`style-profile.json`](style-profile.json) is the machine-readable form: it names the permanent sections and holds the SHA-256 of the prompt text above, so an edit of the prompt fails the tests until it gets a new profile version.
 
 A generation prompt is assembled in this order:
 
@@ -69,7 +71,7 @@ A generation prompt is assembled in this order:
 2. Asset category.
 3. Subject specification: anatomy, colors, personality, distinctive features.
 4. Production constraints: perspective, pose, framing, background.
-5. Reference images: the approved anchors of `references/`.
+5. Reference images: the conditioning set of `references/` (see [Reference library](#reference-library)).
 6. The final generation request.
 
 ## Non-negotiables
@@ -96,7 +98,13 @@ Conditioning on third-party artwork is a bootstrap, not the production state. Th
 | 2 | 30 to 60 diverse, stylistically consistent original assets |
 | 3 | A custom reference library, optionally a trained LoRA |
 
-The approved anchors of each generation stay fixed. Conditioning only on the latest generated assets drifts the style a little each round.
+An asset generated from the references of generation N joins generation N + 1 once approved: `gen0-swordsman-01` was generated from generation 0 and is a candidate for generation 1. The approved anchors of each generation stay fixed. Conditioning only on the latest generated assets drifts the style a little each round.
+
+The conditioning set of a request:
+
+- the approved original anchors of every generation, as soon as one exists;
+- the historical bootstrap reference, until then;
+- never a candidate: an unapproved image does not condition.
 
 ## Illustration and gameplay assets
 

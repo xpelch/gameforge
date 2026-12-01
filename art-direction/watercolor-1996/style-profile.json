@@ -1,0 +1,20 @@
+{
+  "key": "watercolor-1996",
+  "name": "Watercolor 1996",
+  "version": 1,
+  "source": {
+    "path": "style.md",
+    "section": "Original prompt",
+    "sha256": "3f54feb85ca6e12041f2d785f1094ac4bf87fec118259b58f6160f2e82142173"
+  },
+  "permanentSections": [
+    "Art direction",
+    "Watercolor rendering",
+    "Linework",
+    "Color and lighting",
+    "Final aesthetic",
+    "Avoid"
+  ],
+  "palette": "palette.json",
+  "references": "references/manifest.json"
+}

@@ -1,0 +1,7 @@
+root = true
+
+[**/Persistence/Migrations/*.cs]
+generated_code = true
+
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none

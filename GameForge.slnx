@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GameForge.Core/GameForge.Core.csproj" />
+    <Project Path="src/GameForge.Infrastructure/GameForge.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GameForge.Core.Tests/GameForge.Core.Tests.csproj" />
+    <Project Path="tests/GameForge.Infrastructure.Tests/GameForge.Infrastructure.Tests.csproj" />
+  </Folder>
+</Solution>
