@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "advisory": true,
+  "calibrated": false,
+  "criteria": [
+    { "id": "silhouette_and_shape_language", "weight": 0.20 },
+    { "id": "watercolor_authenticity", "weight": 0.20 },
+    { "id": "negative_space_highlights", "weight": 0.15 },
+    { "id": "ink_linework", "weight": 0.10 },
+    { "id": "palette_consistency", "weight": 0.10 },
+    { "id": "personality_and_visual_storytelling", "weight": 0.15 },
+    { "id": "originality", "weight": 0.10 }
+  ],
+  "feedback": "Name a visible feature, the viewing size where it fails and one correction. Flag hard rejections separately for human review."
+}

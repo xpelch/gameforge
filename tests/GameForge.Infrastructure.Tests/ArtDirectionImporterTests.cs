@@ -29,6 +29,22 @@ public sealed class ArtDirectionImporterTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task ImportAsync_LivingIllustratedFantasyAfterWatercolor_AddsIndependentRecipe()
+    {
+        var connectionString = await postgres.CreateMigratedDatabaseAsync();
+        var watercolor = await LoadWatercolorAsync();
+        var firstImport = await ImportAsync(connectionString, watercolor);
+        Assert.True(firstImport.Succeeded);
+        var package = await LivingIllustratedFantasyTests.LoadPackageAsync();
+
+        var result = await ImportAsync(connectionString, package);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(1, result.StyleVersionsAdded);
+        Assert.Equal(1, result.RecipesAdded);
+    }
+
+    [Fact]
     public async Task ImportAsync_SecondRun_AddsNothing()
     {
         var connectionString = await postgres.CreateMigratedDatabaseAsync();

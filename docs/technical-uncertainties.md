@@ -1,6 +1,6 @@
 # Technical uncertainties, assumptions and blockers
 
-Open items at the end of Phase 1. Each names who or what resolves it.
+Open items at the end of Phase 1. The bootstrap, palette and highlight decisions below describe Watercolor 1996 only. Other profiles have [independent reference policies](agents/game-studio.md).
 
 ## Blockers for later phases
 
