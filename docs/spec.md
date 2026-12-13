@@ -12,7 +12,7 @@ The platform must support further projects, art directions, generation providers
 
 ## Art direction
 
-The direction lives in `art-direction/watercolor-1996/`: `style.md` is the authority, and `references/` holds two kinds of conditioning image. The historical bootstrap reference is third-party, stays local and gitignored, and conditions requests only until an approved original exists; approved original anchors are the production references from then on. Preserve:
+Select a [profile and reference policy](agents/game-studio.md) per project. The following bootstrap and retro aesthetic apply only to the first style, `art-direction/watercolor-1996/`: `style.md` is the authority, and `references/` holds two kinds of conditioning image. The historical bootstrap reference is third-party, stays local and gitignored, and conditions requests only until an approved original exists; approved original anchors are the production references from then on. Preserve:
 
 - traditional transparent watercolor washes;
 - organic pigment distribution and granulation;
@@ -71,7 +71,7 @@ Background removal never treats white pixels as transparent: untouched white reg
 
 ## Artistic evaluation
 
-Configurable multimodal evaluation against approved references, on weighted criteria (watercolor authenticity, negative-space highlights, ink linework, silhouette and shape language, palette consistency, retro aesthetic, originality). Criteria and their uncalibrated weights live in `art-direction/<style>/evaluation.json`.
+Configurable multimodal evaluation against approved references, on criteria specific to the selected style. Criteria and their uncalibrated weights live in `art-direction/<style>/evaluation.json`.
 
 Output: structured scores, observations, confidence indicators and actionable corrective instructions. Evaluation is advisory; an AI score alone never approves an asset.
 

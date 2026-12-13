@@ -1,0 +1,20 @@
+{
+  "key": "living-illustrated-fantasy",
+  "name": "Living Illustrated Fantasy",
+  "version": 1,
+  "source": {
+    "path": "style.md",
+    "section": "Original prompt",
+    "sha256": "4f0aa6d61daa2a42e5eb24cd83a7e250cd62ab80b44ac6ec74282c2f22325481"
+  },
+  "permanentSections": [
+    "Art direction",
+    "Shape language",
+    "Watercolor",
+    "Linework",
+    "Color and light",
+    "Avoid"
+  ],
+  "palette": "palette.json",
+  "references": "references/manifest.json"
+}

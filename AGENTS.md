@@ -8,7 +8,7 @@ This file is the canonical instruction set for every coding agent (Codex, Claude
 
 - [`docs/spec.md`](docs/spec.md): the product and engineering specification (domain, pipeline, image processing, evaluation, studio, animation, first milestone). Read it in full before designing or implementing anything.
 - [`docs/plan.md`](docs/plan.md): the phased checklist and the current phase. Work only on the current phase.
-- [`art-direction/watercolor-1996/`](art-direction/watercolor-1996/): the art direction. `style.md` is its authority; `references/README.md` separates the historical bootstrap reference (third-party, local only, generation 0) from the approved original anchors (production). Read it before touching prompts, recipes or evaluation.
+- For prompts, recipes, references or evaluation, follow [Game studio](docs/agents/game-studio.md) and read the selected profile’s `style.md` and `references/README.md` before editing.
 
 ## Current state
 

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "dominantPerAsset": "two or three, plus neutral tones",
+  "colors": [
+    { "name": "deep sepia", "hex": "#2c1f16" },
+    { "name": "warm brown ink", "hex": "#3b2b20" },
+    { "name": "warm cream", "hex": "#f3e9d2" },
+    { "name": "golden ochre", "hex": "#e2b659" },
+    { "name": "terracotta red", "hex": null },
+    { "name": "sage green", "hex": null },
+    { "name": "forest green", "hex": null },
+    { "name": "dusty indigo", "hex": null },
+    { "name": "muted lavender", "hex": null },
+    { "name": "aged walnut", "hex": null },
+    { "name": "antique brass", "hex": null }
+  ],
+  "hexSource": "Art direction swatches, not measured samples. Unspecified pigments remain name-only."
+}
